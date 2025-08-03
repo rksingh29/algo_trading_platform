@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algo Trading Platform - Stock Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.8;
+            font-size: 1.1rem;
+        }
+        
+        .controls {
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .mode-selector {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .mode-selector label {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-right: 10px;
+        }
+        
+        .mode-selector input[type="radio"] {
+            display: none;
+        }
+        
+        .mode-selector label[for] {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            color: #6c757d;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-selector input[type="radio"]:checked + label {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            color: white;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+        }
+        
+        .scan-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            margin: 0 10px;
+        }
+        
+        .scan-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        
+        .scan-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .stop-btn {
+            background: #dc3545;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.scanning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .status.completed {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .data-section {
+            padding: 30px;
+        }
+        
+        .stock-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stock-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .stock-table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .stock-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .signal-buy {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .signal-sell {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .signal-hold {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        
+        .supertrend-up {
+            color: #28a745;
+        }
+        
+        .supertrend-down {
+            color: #dc3545;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            border-bottom: 1px solid #dee2e6;
+            margin-bottom: 20px;
+        }
+        
+        .nav-tab {
+            padding: 15px 30px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tab.active {
+            background: white;
+            border-bottom: 3px solid #667eea;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 Algo Trading Platform</h1>
+            <p>Real-time stock scanning and analysis</p>
+        </div>
+        
+        <div class="controls">
+            <div class="mode-selector">
+                <label>Scan Mode:</label>
+                <input type="radio" id="dummyMode" name="scanMode" value="dummy" checked>
+                <label for="dummyMode">🎲 Dummy</label>
+                <input type="radio" id="liveMode" name="scanMode" value="live">
+                <label for="liveMode">📡 Live</label>
+                <input type="radio" id="automaticMode" name="scanMode" value="automatic">
+                <label for="automaticMode">⏰ Automatic</label>
+            </div>
+            <button id="scanBtn" class="scan-btn">🚀 Start Scan</button>
+            <button id="stopBtn" class="scan-btn stop-btn">🛑 Stop Scan</button>
+            <div id="status" class="status" style="display: none;"></div>
+        </div>
+        
+        <div class="data-section">
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-tab="live">📊 Live Data</button>
+                <button class="nav-tab" data-tab="history">📈 History</button>
+                <button class="nav-tab" data-tab="stocks">📋 Stocks</button>
+            </div>
+            
+            <div id="liveTab" class="tab-content active">
+                <h2>📊 Live Stock Data</h2>
+                <table class="stock-table">
+                    <thead>
+                        <tr>
+                            <th>Stock</th>
+                            <th>Signal</th>
+                            <th>Price</th>
+                            <th>RSI</th>
+                            <th>SuperTrend</th>
+                            <th>Volume</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody">
+                        <tr>
+                            <td colspan="7" class="empty-state">
+                                <div>📋 No data available</div>
+                                <p>Click "Start Scan" to begin scanning stocks</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="historyTab" class="tab-content">
+                <h2>📈 Scan History</h2>
+                <div id="historyContent">
+                    <p>Loading scan history...</p>
+                </div>
+            </div>
+            
+            <div id="stocksTab" class="tab-content">
+                <h2>📋 Available Stocks</h2>
+                <div id="stocksContent">
+                    <p>Loading stocks...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/web_scanner/js/scanner.js"></script>
+</body>
+</html> 
